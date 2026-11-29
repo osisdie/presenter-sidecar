@@ -197,8 +197,17 @@ class App:
     def warn_profiles(self) -> None:
         for w in profile_warnings(self.cfg):
             print(f"warning: {w}", flush=True)
+        top_root = str(self.cfg.get("content_root") or "").strip()
         for p in profiles(self.cfg):
-            if p["content_root"] and not profile_root(p, self.cfg).is_dir():
+            # Only a profile's own content_root: the top-level one (copied into the first profile) is not
+            # a profile setting.
+            if not p["content_root"] or p["content_root"] == top_root:
+                continue
+            try:
+                ok = profile_root(p, self.cfg).is_dir()
+            except OSError:  # before Python 3.14, is_dir() raises on e.g. permission denied or an offline share
+                ok = False
+            if not ok:
                 print(f"warning: profile {p['name']!r}: content_root {p['content_root']!r} is not a folder "
                       f"(its notes show 'Cannot read file')", flush=True)
 

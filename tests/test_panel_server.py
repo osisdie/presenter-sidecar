@@ -3,6 +3,7 @@ import json
 import os
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -285,7 +286,22 @@ def test_a_profile_with_its_own_content_root_reads_notes_from_there(tmp_path, ca
     # A missing folder is the usual "Cannot read file" note and no pacing, never an error.
     assert app.read_notes("gone")[0]["text"].startswith("> Cannot read file") and app.pacing("gone") == []
     app.warn_profiles()
-    assert "profile 'gone': content_root" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "profile 'gone': content_root" in out and "profile 'talk'" not in out  # the top-level root is not a profile's
+
+
+def test_warn_profiles_survives_an_unreadable_folder(tmp_path, monkeypatch, capsys):
+    # Before Python 3.14, Path.is_dir() raises on permission denied or an offline network share.
+    cfg = {"notes_files": ["a.md"], "profiles": [{"name": "nas", "content_root": str(tmp_path / "share")}]}
+    p = tmp_path / "config.json"
+    p.write_text(json.dumps(cfg), encoding="utf-8")
+    app = panel_server.App(p)
+
+    def deny(self):
+        raise PermissionError(13, "Permission denied")
+    monkeypatch.setattr(Path, "is_dir", deny)
+    app.warn_profiles()
+    assert "profile 'nas': content_root" in capsys.readouterr().out
 
 
 def test_auto_follow_finds_another_profiles_rule(server):

@@ -418,7 +418,7 @@ except `notes_files`, `pacing_file`, `pacing_notes`, `notes_rules`, `profile_nam
 | `panel_host` / `panel_port` | `127.0.0.1` / `8765` | Panel server address (loopback only) |
 | `panel_runtime` / `wsl_distro` | `windows` / `""` | Where the panel server runs |
 | `panel_browser` | `""` | Chrome/Edge path for the panel; empty = auto-detect |
-| `content_root` | `.` | Base folder for notes, pacing and the AI helper |
+| `content_root` | `.` | Base folder for notes, pacing and the AI helper (a profile may set its own for its notes and pacing) |
 | `notes_files` / `pacing_file` | examples | Notes (Markdown) and pacing file; reload live. Paths are trusted as written (`config.json` is your own file): `..` and absolute paths are allowed |
 | `notes_auto_follow` / `notes_follow_doc` | `true` / `""` | Auto-follow default; which notes file to follow in (empty = the one you are viewing) |
 | `cdp_url` | `""` | DevTools endpoint for URL rules; empty = title rules only |

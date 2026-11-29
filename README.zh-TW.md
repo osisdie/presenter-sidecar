@@ -360,7 +360,7 @@ repo 裡只有 `config.example.json`；你自己的 `config.json` 不進版控�
 | `panel_host`／`panel_port` | `127.0.0.1`／`8765` | 面板伺服器位址（只能是本機） |
 | `panel_runtime`／`wsl_distro` | `windows`／`""` | 面板伺服器在哪裡執行 |
 | `panel_browser` | `""` | 面板用的 Chrome／Edge 路徑；空白＝自動尋找 |
-| `content_root` | `.` | 講稿、計時檔與 AI 助手的根目錄 |
+| `content_root` | `.` | 講稿、計時檔與 AI 助手的根目錄（情境可以另設自己的，只影響它的講稿和計時檔） |
 | `notes_files`／`pacing_file` | 範例 | 講稿（Markdown）與計時檔；存檔即生效。路徑照寫的信任（`config.json` 是你自己的檔）：可以用 `..` 和絕對路徑 |
 | `notes_auto_follow`／`notes_follow_doc` | `true`／`""` | 自動跟隨預設值；要在哪份講稿裡跳（空白＝目前在看的那份） |
 | `cdp_url` | `""` | 網址規則用的 DevTools 位址；空白＝只用標題規則 |
