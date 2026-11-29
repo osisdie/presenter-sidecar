@@ -34,6 +34,8 @@ All notable changes to this project are documented here. The format follows
   headless Chromium checks of the panel (skipped without Playwright).
 
 - CI: a `ui` job runs `tests/test_panel_ui.py` in headless Chromium (`REQUIRE_UI_TESTS=1`: never skipped there).
+- CI: the `linux` job runs on Python 3.11 and 3.14, like the `windows` job, so behaviour that differs between
+  the oldest supported and the newest Python is caught (the JavaScript, private-term and secret scans run once).
 - Profiles: a set of notes files, timer sections and auto-follow rules that switch together, so the stage bar
   always belongs to the notes on screen.
   - The top-level keys are the first profile (`profile_name`, default `default`): configs from 0.2.0 work unchanged.
