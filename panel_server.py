@@ -43,7 +43,8 @@ from presenter_sidecar.config import ROOT, config_path, content_root, load_confi
 from presenter_sidecar.i18n import t
 from presenter_sidecar.notes import (choose_active_tab, clean_title, notes_target, pacing_from_notes, parse_pacing,
                                      projected_title)
-from presenter_sidecar.profiles import find as find_profile, profile_warnings, profiles, startup_profile
+from presenter_sidecar.profiles import (find as find_profile, profile_root, profile_warnings, profiles,
+                                        startup_profile)
 from presenter_sidecar.preview import PREVIEW_FILE
 
 WEB = ROOT / "web"
@@ -196,13 +197,18 @@ class App:
     def warn_profiles(self) -> None:
         for w in profile_warnings(self.cfg):
             print(f"warning: {w}", flush=True)
+        for p in profiles(self.cfg):
+            if p["content_root"] and not profile_root(p, self.cfg).is_dir():
+                print(f"warning: profile {p['name']!r}: content_root {p['content_root']!r} is not a folder "
+                      f"(its notes show 'Cannot read file')", flush=True)
 
     # ---- notes (the file list and pacing file reload live too: no restart after adding a notes file)
     def read_notes(self, profile: str | None = None) -> list[dict]:
         cfg = self.live_cfg()
-        base = content_root(cfg)
+        prof = self.profile(profile)
+        base = profile_root(prof, cfg)  # the profile's own content_root, else the top-level one
         out = []
-        for rel in self.profile(profile)["notes_files"]:
+        for rel in prof["notes_files"]:
             p = resolve(base, rel)
             try:
                 out.append({"name": p.name, "path": rel, "text": p.read_text(encoding="utf-8")})
@@ -219,7 +225,7 @@ class App:
         if not src:
             return []
         try:
-            return parse(resolve(content_root(cfg), src).read_text(encoding="utf-8"))
+            return parse(resolve(profile_root(prof, cfg), src).read_text(encoding="utf-8"))
         except OSError:
             return []
 
@@ -512,6 +518,8 @@ class Handler(BaseHTTPRequestHandler):
 
         timeout = int(ai.get("timeout_sec") or 180)
         prompt = (t(lang, "ai.context", context=context) + "\n" if context else "") + q
+        # Always the top-level content_root, whatever profile the panel shows (a profile's own
+        # content_root only moves its notes and pacing).
         workdir = resolve(app.content_root(), ai.get("workdir") or ".")
         t0 = time.time()
         timed_out = threading.Event()

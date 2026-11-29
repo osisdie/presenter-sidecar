@@ -3,7 +3,7 @@ import pytest
 from presenter_sidecar.config import DEFAULTS, ROOT, deep_merge, load_config, resolve
 from presenter_sidecar.notes import (pacing_from_notes, section_headings, stage_for_heading, stage_for_section,
                                      stage_label, suggested_minutes)
-from presenter_sidecar.profiles import find, profile_warnings, profiles, startup_profile
+from presenter_sidecar.profiles import find, profile_root, profile_warnings, profiles, startup_profile
 
 RULE = {"title_contains": "Board", "section_heading_contains": "Board walk"}
 
@@ -12,7 +12,8 @@ def test_config_without_profiles_is_one_default_profile():
     # A 0.2.0 config: the top-level keys are the only profile, named "default".
     cfg = deep_merge(DEFAULTS, {"notes_files": ["a.md"], "pacing_file": "p.md", "notes_rules": [RULE]})
     assert profiles(cfg) == [{"name": "default", "notes_files": ["a.md"], "pacing_file": "p.md",
-                              "pacing_notes": "", "notes_rules": [RULE], "notes_follow_doc": ""}]
+                              "pacing_notes": "", "notes_rules": [RULE], "notes_follow_doc": "",
+                              "content_root": "."}]
     assert profiles(DEFAULTS)[0]["name"] == "default"  # even with nothing configured
 
 
@@ -37,6 +38,21 @@ def test_bad_entries_are_skipped_and_duplicates_ignored():
     assert [p["name"] for p in profs] == ["default", "m"]
     assert profs[0]["notes_files"] == ["x.md"]
     assert profs[1]["notes_files"] == [] and profs[1]["notes_rules"] == [RULE] and profs[1]["pacing_file"] == ""
+
+
+def test_profile_content_root_falls_back_to_the_top_level_one(tmp_path):
+    cfg = deep_merge(DEFAULTS, {"content_root": "talks", "notes_files": ["a.md"], "profiles": [
+        {"name": "own", "content_root": " ../meetings "}, {"name": "abs", "content_root": str(tmp_path)},
+        {"name": "none"}, {"name": "bad", "content_root": 5}]})
+    cfg["_root"] = str(tmp_path / "repo")
+    top, own, ab, none, bad = profiles(cfg)
+    assert profile_root(top, cfg) == (tmp_path / "repo" / "talks").resolve()
+    # Relative like the top-level key: against the repo, not the top-level content_root.
+    assert own["content_root"] == "../meetings" and profile_root(own, cfg) == (tmp_path / "meetings").resolve()
+    assert profile_root(ab, cfg) == tmp_path.resolve()
+    assert profile_root(none, cfg) == profile_root(bad, cfg) == (tmp_path / "repo" / "talks").resolve()
+    # Note paths are trusted as written (SECURITY.md): ".." joins the profile's root, absolute paths stay.
+    assert resolve(profile_root(own, cfg), "../x.md") == (tmp_path / "x.md").resolve()
 
 
 def test_startup_profile_order():
