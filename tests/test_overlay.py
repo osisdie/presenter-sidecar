@@ -6,7 +6,7 @@ from presenter_sidecar.config import DEFAULTS, load_config
 from presenter_sidecar.geometry import fit_letterbox, map_point
 from presenter_sidecar.overlay import (DEFAULT_MENU_CLASSES, WS_CAPTION, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
                                        Foreground, OverlaySettings, TopWin, clip, context_ok, flag, foreign,
-                                       map_rect, menu_allowed, menu_like, merge_panel_pids, near, open_menu_pids,
+                                       map_rect, mask_union, menu_allowed, menu_like, merge_panel_pids, near, open_menu_pids,
                                        over_any, overlay_action, overlay_blits, overlay_settings, panel_windows, pick_menus, popup_style, private_masks,
                                        region_grab, unknown_popups)
 
@@ -339,6 +339,13 @@ def test_no_owner_check_when_owner_pids_is_none():
 
 
 # ---- region mode: panel process windows, overlay state, feedback guard
+def test_mask_union_keeps_windows_seen_before_or_after_the_grab():
+    pre = [(0, 0, 10, 10), (5, 5, 50, 50)]      # a <select> list open at the grab, closed just after
+    post = [(0, 0, 10, 10), (60, 0, 90, 30)]    # a popup opened just after the grab
+    assert mask_union(pre, post) == [(0, 0, 10, 10), (5, 5, 50, 50), (60, 0, 90, 30)]
+    assert mask_union([], []) == [] and mask_union(pre) == pre
+
+
 def test_panel_windows_masks_every_window_of_the_panel_process():
     wins = [win(1, "Chrome_WidgetWin_1", (1750, 0, 2200, 1000), pid=99),    # the panel
             win(2, "Chrome_WidgetWin_2", (1500, 300, 1800, 600), pid=99),   # its context menu over the source
