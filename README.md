@@ -319,6 +319,17 @@ under a course's timer.
       "notes_rules": [{ "title_contains": "Sprint board", "section_heading_contains": "Board walk" }] }
   ]
   ```
+- **Notes in another folder** (`content_root` in a profile): that profile's relative `notes_files`,
+  `pacing_file` and `pacing_notes` resolve against its own `content_root` (relative to this repo, like the
+  top-level key) instead of the top-level one; without it, the top-level `content_root` is used. Handy when a
+  meeting's notes live in another repository. Paths stay trusted as written (`..` and absolute paths work).
+  A folder that does not exist shows "Cannot read file" in the notes (and a warning in the server log), not
+  an error. The AI helper keeps the top-level `content_root` (its `workdir`) whatever profile is shown.
+
+  ```json
+  { "name": "meeting", "content_root": "../team-notes",
+    "notes_files": ["meetings/weekly.md"], "pacing_notes": "meetings/weekly.md" }
+  ```
 - **Pacing from the notes** (`pacing_notes`, used when `pacing_file` is empty): every `##` section with a
   line that *starts* with `Suggested time:` or `建議時間：` is a timer section, in order. A list bullet,
   bold, `約` / `about` / `~` and ranges (`10–15`: the first number counts) are fine, and so are hours:
@@ -407,13 +418,13 @@ except `notes_files`, `pacing_file`, `pacing_notes`, `notes_rules`, `profile_nam
 | `panel_host` / `panel_port` | `127.0.0.1` / `8765` | Panel server address (loopback only) |
 | `panel_runtime` / `wsl_distro` | `windows` / `""` | Where the panel server runs |
 | `panel_browser` | `""` | Chrome/Edge path for the panel; empty = auto-detect |
-| `content_root` | `.` | Base folder for notes, pacing and the AI helper |
+| `content_root` | `.` | Base folder for notes, pacing and the AI helper (a profile may set its own for its notes and pacing) |
 | `notes_files` / `pacing_file` | examples | Notes (Markdown) and pacing file; reload live. Paths are trusted as written (`config.json` is your own file): `..` and absolute paths are allowed |
 | `notes_auto_follow` / `notes_follow_doc` | `true` / `""` | Auto-follow default; which notes file to follow in (empty = the one you are viewing) |
 | `cdp_url` | `""` | DevTools endpoint for URL rules; empty = title rules only |
 | `notes_rules` | examples | Auto-follow rules |
 | `pacing_notes` | `""` | A notes file used as the pacing when `pacing_file` is empty (`Suggested time: ~N min` per `##` section) |
-| `profile_name` / `profiles` | `default` / `[]` | Name of the profile formed by the keys above; more profiles, each with `name`, `notes_files`, `pacing_file` or `pacing_notes`, `notes_rules`, `notes_follow_doc` ([Profiles](#profiles-a-talk-and-a-meeting-in-one-panel)) |
+| `profile_name` / `profiles` | `default` / `[]` | Name of the profile formed by the keys above; more profiles, each with `name`, `notes_files`, `pacing_file` or `pacing_notes`, `notes_rules`, `notes_follow_doc` and optionally its own `content_root` ([Profiles](#profiles-a-talk-and-a-meeting-in-one-panel)) |
 | `profile` | `""` | Startup profile (empty = the first); `--profile` / `PRESENTER_PROFILE` / `start.bat -Profile` win |
 | `profile_auto_switch` | `true` | Auto-follow may switch to another profile whose rule matches the projected page |
 | `ai_helper` | `enabled: false` | `claude_bin`, `model`, `timeout_sec`, `extra_args`, `workdir`, `system_prompt` |

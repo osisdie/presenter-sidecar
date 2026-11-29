@@ -46,10 +46,10 @@ from presenter_sidecar.geometry import (arrow_polygons, contains, crop_in_window
                                         sample_grid)
 from presenter_sidecar.hotkeys import hotkey_table
 from presenter_sidecar.i18n import t
-from presenter_sidecar.overlay import (Foreground, OverlaySettings, TopWin, context_ok, flag, merge_panel_pids,
-                                       open_menu_pids, over_any, overlay_action, overlay_blits, overlay_settings,
-                                       panel_windows, pick_menus, popup_style, private_masks, region_grab,
-                                       unknown_popups)
+from presenter_sidecar.overlay import (Foreground, OverlaySettings, TopWin, context_ok, flag, mask_union,
+                                       merge_panel_pids, open_menu_pids, over_any, overlay_action, overlay_blits,
+                                       overlay_settings, panel_windows, pick_menus, popup_style, private_masks,
+                                       region_grab, unknown_popups)
 from presenter_sidecar.preview import PREVIEW_FILE, PreviewWriter, preview_settings, scaled_size
 from presenter_sidecar.windows import WindowInfo, auto_pick, focus_target, newest, popup_eligible, source_allowed
 
@@ -1114,6 +1114,10 @@ def main():
                     # projector itself (feedback loop: the panel shows the warning). Window capture is not
                     # used: a failed grab or a skipped one keeps the last frame on the projector.
                     if region and region_grab(src_state):
+                        # Panel windows before the grab too: one that closes between the grab and the
+                        # enumeration below is in this frame and must still be masked (masked: the union).
+                        keep = {int(active), int(source.hwnd or 0)}
+                        masks_pre = panel_windows(pid_windows(panel_pids), panel_pids, keep)
                         try:
                             shot = sct.grab({"left": fr[0], "top": fr[1], "width": fr[2] - fr[0],
                                              "height": fr[3] - fr[1]})
@@ -1166,10 +1170,10 @@ def main():
                         (pygame.transform.smoothscale if smooth else pygame.transform.scale)(img, (tw, th), scaled)
                         geom = (fr, scale, ox, oy, tw, th)  # matches the visible frame fr
                         if region:  # every window of the panel's process over the rectangle is painted black
-                            # Every region frame (one EnumWindows): a panel <select> or autofill list
-                            # that opens between overlay scans must never be projected unmasked.
-                            masks = panel_windows(pid_windows(panel_pids), panel_pids,
-                                                  {int(active), int(source.hwnd or 0)})
+                            # Every region frame (EnumWindows before and after the grab): a panel <select>
+                            # or autofill list that opens or closes meanwhile is never projected unmasked.
+                            # img is set in region mode only by the grab above, so masks_pre exists.
+                            masks = mask_union(masks_pre, panel_windows(pid_windows(panel_pids), panel_pids, keep))
                             for x, y, w_, h_ in private_masks(fr, masks, ox, oy, tw, th):
                                 scaled.fill((0, 0, 0), pygame.Rect(x - ox, y - oy, w_, h_))
                         live = True

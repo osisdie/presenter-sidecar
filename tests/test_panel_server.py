@@ -3,6 +3,7 @@ import json
 import os
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -263,6 +264,44 @@ def test_notes_and_pacing_per_profile(server):
     assert [d["name"] for d in notes["docs"]] == ["meeting.md"]
     _, unknown = call(port, "GET", "/api/notes?profile=nope")  # unknown: the startup profile
     assert unknown["profile"] == "talk" and len(unknown["docs"]) == 3
+
+
+def test_a_profile_with_its_own_content_root_reads_notes_from_there(tmp_path, capsys):
+    other = tmp_path / "other-repo"
+    (other / "notes").mkdir(parents=True)
+    (other / "notes" / "m.md").write_text("# M\n\n## One\n\nSuggested time: ~4 min\n", encoding="utf-8")
+    cfg = json.loads((ROOT / "config.example.json").read_text(encoding="utf-8"))
+    cfg["content_root"] = str(ROOT)
+    cfg["profiles"] = [{"name": "own", "content_root": str(other), "notes_files": ["notes/m.md"],
+                        "pacing_notes": "notes/m.md"},
+                       {"name": "gone", "content_root": str(tmp_path / "missing"), "notes_files": ["a.md"],
+                        "pacing_notes": "a.md"}]
+    p = tmp_path / "config.json"
+    p.write_text(json.dumps(cfg), encoding="utf-8")
+    app = panel_server.App(p)
+    docs = app.read_notes("own")
+    assert [(d["name"], d["path"]) for d in docs] == [("m.md", "notes/m.md")] and "## One" in docs[0]["text"]
+    assert [s["minutes"] for s in app.pacing("own")] == [4]
+    assert len(app.read_notes("talk")) == 3  # the top-level profile still reads from the top-level root
+    # A missing folder is the usual "Cannot read file" note and no pacing, never an error.
+    assert app.read_notes("gone")[0]["text"].startswith("> Cannot read file") and app.pacing("gone") == []
+    app.warn_profiles()
+    out = capsys.readouterr().out
+    assert "profile 'gone': content_root" in out and "profile 'talk'" not in out  # the top-level root is not a profile's
+
+
+def test_warn_profiles_survives_an_unreadable_folder(tmp_path, monkeypatch, capsys):
+    # Before Python 3.14, Path.is_dir() raises on permission denied or an offline network share.
+    cfg = {"notes_files": ["a.md"], "profiles": [{"name": "nas", "content_root": str(tmp_path / "share")}]}
+    p = tmp_path / "config.json"
+    p.write_text(json.dumps(cfg), encoding="utf-8")
+    app = panel_server.App(p)
+
+    def deny(self):
+        raise PermissionError(13, "Permission denied")
+    monkeypatch.setattr(Path, "is_dir", deny)
+    app.warn_profiles()
+    assert "profile 'nas': content_root" in capsys.readouterr().out
 
 
 def test_auto_follow_finds_another_profiles_rule(server):

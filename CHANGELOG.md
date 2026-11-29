@@ -53,6 +53,10 @@ All notable changes to this project are documented here. The format follows
   - `/api/notes` and `/api/pacing` take `?profile=`; `/api/state?profile=` returns the target's `profile` and
     the startup request `profile_req`.
   - Example: a `meeting` profile with `examples/notes/meeting.md`.
+  - A profile may set its own `content_root`: its relative `notes_files`, `pacing_file` and `pacing_notes`
+    resolve against it (relative to the repo, like the top-level key), else against the top-level
+    `content_root` (`profiles.profile_root`). A missing folder shows "Cannot read file" and a server-log warning.
+    The AI helper's `workdir` stays on the top-level `content_root`.
 - Click the projector view (or focus it and press Enter / Space) to bring the projected window to the front:
   the followed popup while one is projected, otherwise the source window (restored if minimised). Useful with
   many windows open.
@@ -111,6 +115,9 @@ All notable changes to this project are documented here. The format follows
 - The notes article no longer grows past the window in a short panel: its bottom scroll room is a spacer
   instead of 40vh of padding (padding cannot shrink). The notes keep at least 25vh; the preview dock shrinks
   first (checked at 600 and 700 px tall with every block open).
+- Region mode: the panel's windows are listed before the screen grab as well as after it, and both sets are
+  masked (`overlay.mask_union`), so a drop-down or autofill list that closes between the grab and the second
+  listing is no longer projected unmasked for one frame.
 
 ## [0.2.0] - 2026-11-27
 

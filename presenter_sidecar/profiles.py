@@ -10,10 +10,18 @@ The top-level ``notes_files`` / ``pacing_file`` / ``pacing_notes`` / ``notes_rul
 A profile's pacing is ``pacing_file`` (the pacing format) or, when that is empty, ``pacing_notes``:
 a notes file whose ``##`` sections carry ``建議時間：約 N 分鐘`` / ``Suggested time: ~N min``.
 The top-level profile is left out when it has no notes files and other profiles exist.
+
+A profile may set its own ``content_root``: its relative ``notes_files`` / ``pacing_file`` /
+``pacing_notes`` then resolve against that folder instead of the top-level ``content_root``
+(:func:`profile_root`). The AI helper's ``workdir`` always uses the top-level one.
 """
 from __future__ import annotations
 
-PROFILE_KEYS = ("notes_files", "pacing_file", "pacing_notes", "notes_rules", "notes_follow_doc")
+from pathlib import Path
+
+from .config import ROOT, content_root, resolve
+
+PROFILE_KEYS = ("notes_files", "pacing_file", "pacing_notes", "notes_rules", "notes_follow_doc", "content_root")
 LIST_KEYS = ("notes_files", "notes_rules")
 
 
@@ -52,6 +60,13 @@ def profiles(cfg: dict) -> list[dict]:
         if name and all(p["name"] != name for p in out):
             out.append(_profile(name, raw))
     return out
+
+
+def profile_root(prof: dict, cfg: dict) -> Path:
+    """The folder a profile's relative note paths resolve against: its own ``content_root`` (relative
+    to the repo, like the top-level key), else the top-level ``content_root``."""
+    own = prof.get("content_root") or ""
+    return resolve(cfg.get("_root") or ROOT, own) if own else content_root(cfg)
 
 
 def find(profs: list[dict], name: str | None) -> dict | None:

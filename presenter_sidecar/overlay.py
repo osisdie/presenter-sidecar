@@ -307,6 +307,13 @@ def panel_windows(wins: list[TopWin], panel_pids, keep_hwnds=frozenset()) -> lis
             and w.rect[0] < w.rect[2] and w.rect[1] < w.rect[3]]
 
 
+def mask_union(*lists: list[Rect]) -> list[Rect]:
+    """Region mode: the panel windows found before and after the screen grab, each rect once. A
+    ``<select>`` list or autofill popup that closes between the grab and the second enumeration is still
+    in the first list, so the frame that shows it is masked."""
+    return list(dict.fromkeys(r for lst in lists for r in lst))
+
+
 def overlay_action(*, live: bool, region: bool, enabled: bool, frozen: bool, blanked: bool = False) -> str:
     """What the menu overlay does this frame: "update" (scan and grab the menus), "keep" (frozen: the
     menus pasted when F8 was pressed stay; blank screen: nothing is drawn, but the menus stay with the
