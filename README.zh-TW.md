@@ -273,6 +273,15 @@ py -m venv .venv
       "notes_rules": [{ "title_contains": "Sprint board", "section_heading_contains": "Board walk" }] }
   ]
   ```
+- **講稿放在別的資料夾**（情境裡的 `content_root`）：這個情境的相對路徑 `notes_files`、`pacing_file`、`pacing_notes`
+  改以它自己的 `content_root` 為準（和最上層一樣，相對於本 repo），沒設就用最上層的 `content_root`。
+  會議講稿放在另一個 repo 時很方便。路徑一樣照寫的信任（可以用 `..` 和絕對路徑）。資料夾不存在時，講稿會顯示
+  「Cannot read file」（伺服器記錄也會警告），不會出錯。AI 助手不管顯示哪個情境，都用最上層的 `content_root`（它的 `workdir`）。
+
+  ```json
+  { "name": "meeting", "content_root": "../team-notes",
+    "notes_files": ["meetings/weekly.md"], "pacing_notes": "meetings/weekly.md" }
+  ```
 - **用講稿當計時**（`pacing_notes`，`pacing_file` 空白時使用）：每個 `##` 段落裡有一行**開頭就是**
   `建議時間：` 或 `Suggested time:`，就是一個計時段落，依序排列。前面可以有清單符號，可以加粗、寫「約」、`~`，
   或寫 `10–15` 這種範圍（取第一個數字），也可以用小時：`約 15 分鐘`、`~15 min`、`1.5 小時`、`1 小時 30 分`。
@@ -357,7 +366,7 @@ repo 裡只有 `config.example.json`；你自己的 `config.json` 不進版控�
 | `cdp_url` | `""` | 網址規則用的 DevTools 位址；空白＝只用標題規則 |
 | `notes_rules` | 範例 | 自動跟隨規則 |
 | `pacing_notes` | `""` | `pacing_file` 空白時，用這個講稿檔當計時（每個 `##` 段落寫 `建議時間：約 N 分鐘`） |
-| `profile_name`／`profiles` | `default`／`[]` | 上面這些設定組成的情境名稱；其他情境，各有 `name`、`notes_files`、`pacing_file` 或 `pacing_notes`、`notes_rules`、`notes_follow_doc`（見[情境](#情境profile課程和會議用同一個面板)） |
+| `profile_name`／`profiles` | `default`／`[]` | 上面這些設定組成的情境名稱；其他情境，各有 `name`、`notes_files`、`pacing_file` 或 `pacing_notes`、`notes_rules`、`notes_follow_doc`，也可以有自己的 `content_root`（見[情境](#情境profile課程和會議用同一個面板)） |
 | `profile` | `""` | 啟動時的情境（空白＝第一個）；`--profile`／`PRESENTER_PROFILE`／`start.bat -Profile` 優先 |
 | `profile_auto_switch` | `true` | 投影的頁面符合其他情境的規則時，自動跟隨可以切換情境 |
 | `ai_helper` | `enabled: false` | `claude_bin`、`model`、`timeout_sec`、`extra_args`、`workdir`、`system_prompt` |

@@ -116,6 +116,8 @@
   "profiles": [
     {
       "name": "meeting",
+      "_content_root": "Optional: this profile's own folder for its notes and pacing (relative to this repo, like the top-level content_root). Empty or left out: the top-level content_root. The AI helper always uses the top-level one.",
+      "content_root": "",
       "notes_files": ["examples/notes/meeting.md"],
       "pacing_notes": "examples/notes/meeting.md",
       "notes_rules": [
